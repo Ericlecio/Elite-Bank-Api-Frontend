@@ -1,0 +1,270 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", sans-serif;
+  background: #0f0f0f;
+  color: #e8e8e8;
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+
+/* ─────── Input & Button Styling ─────── */
+input,
+button {
+  font-family: inherit;
+  font-size: 14px;
+  border-radius: 8px;
+  outline: none;
+  transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+input {
+  width: 100%;
+  padding: 10px 12px;
+  background: #1a1a1a;
+  border: 1px solid #333;
+  color: #e8e8e8;
+}
+
+input::placeholder {
+  color: #555;
+}
+
+input:focus {
+  border-color: #4f8ef7;
+  box-shadow: 0 0 0 3px rgba(79, 142, 247, 0.1);
+  background: #1a1a1a;
+}
+
+button {
+  padding: 10px 16px;
+  background: #4f8ef7;
+  border: none;
+  color: #fff;
+  cursor: pointer;
+  font-weight: 500;
+  position: relative;
+  overflow: hidden;
+}
+
+button::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  transform: translate(-50%, -50%);
+  transition:
+    width 0.6s,
+    height 0.6s;
+}
+
+button:hover:not(:disabled)::before {
+  width: 300px;
+  height: 300px;
+}
+
+button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(79, 142, 247, 0.3);
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ─────── CSS Variables ─────── */
+:root {
+  --surface-0: #0f0f0f;
+  --surface-1: #1a1a1a;
+  --surface-2: #1e1e1e;
+  --border: #333;
+  --border-strong: #444;
+  --border-accent: #2a4a8a;
+  --border-danger: #6b2a2a;
+  --border-success: #2a5a3a;
+  --text-primary: #e8e8e8;
+  --text-secondary: #aaa;
+  --text-muted: #666;
+  --text-accent: #4f8ef7;
+  --text-danger: #f07070;
+  --text-success: #5ec97a;
+  --text-warning: #f0c060;
+  --bg-accent: #1a2a4a;
+  --bg-danger: #2a1a1a;
+  --bg-success: #1a2a1a;
+  --radius: 12px;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "Fira Code", "Cascadia Code", monospace;
+}
+
+/* ─────── Scrollbar Styling ─────── */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #1a1a1a;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #333;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #4f8ef7;
+}
+
+/* ─────── Responsive Design ─────── */
+@media (max-width: 768px) {
+  body {
+    font-size: 14px;
+  }
+
+  input,
+  button {
+    font-size: 16px; /* Previne zoom em mobile */
+  }
+
+  main {
+    padding: 1rem 1rem !important;
+  }
+
+  header {
+    padding: 0 1rem !important;
+    height: 56px !important;
+  }
+
+  /* Grid responsivo */
+  div[style*="gridTemplateColumns"] {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* Tornar cards maiores em mobile para melhor usabilidade */
+  input {
+    padding: 12px 14px;
+  }
+
+  button {
+    padding: 12px 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  header {
+    flex-direction: column;
+    gap: 8px;
+    height: auto;
+    padding: 0.75rem !important;
+  }
+
+  header > div:first-child {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  header a {
+    width: 100%;
+    justify-content: center;
+  }
+
+  input {
+    padding: 12px 14px;
+    font-size: 16px;
+  }
+
+  button {
+    padding: 12px 16px;
+    font-size: 16px;
+  }
+
+  /* Melhor spacing em mobile */
+  div[style*="gap"] {
+    gap: 12px !important;
+  }
+}
+
+/* ─────── Animações ─────── */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.7;
+  }
+}
+
+/* ─────── Accessibility ─────── */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ─────── Print Styles ─────── */
+@media print {
+  body {
+    background: white;
+    color: black;
+  }
+
+  input,
+  button {
+    border: 1px solid #ccc;
+    background: white;
+    color: black;
+  }
+}
