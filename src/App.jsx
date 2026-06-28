@@ -1,4 +1,5 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
+import "./App.css";
 
 const API_BASE = "http://localhost:8080";
 
@@ -20,128 +21,174 @@ const api = {
       );
     return data;
   },
-  criarConta: (titular) => api.request("POST", "/contas", titular),
-  depositar: (id, valor) =>
-    api.request("POST", `/contas/${id}/depositar`, valor),
-  sacar: (id, valor) => api.request("POST", `/contas/${id}/sacar`, valor),
+  criarConta: (t) => api.request("POST", "/contas", t),
+  depositar: (id, v) => api.request("POST", `/contas/${id}/depositar`, v),
+  sacar: (id, v) => api.request("POST", `/contas/${id}/sacar`, v),
   transferir: (origemId, destinoId, valor) =>
     api.request("POST", "/contas/transferir", { origemId, destinoId, valor }),
   saldo: (id) => api.request("GET", `/contas/${id}/saldo`),
   extrato: (id) => api.request("GET", `/contas/${id}/extrato`),
 };
 
-function formatBRL(val) {
-  return new Intl.NumberFormat("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  }).format(val ?? 0);
-}
+const fmt = (v) =>
+  new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(
+    v ?? 0,
+  );
+const fmtDate = (s) => (s ? new Date(s).toLocaleString("pt-BR") : "—");
+const copyText = (t) => navigator.clipboard.writeText(t).catch(() => {});
 
-function formatDate(str) {
-  if (!str) return "—";
-  return new Date(str).toLocaleString("pt-BR");
-}
-
-function Alert({ type, message, onClose }) {
-  if (!message) return null;
-  const isError = type === "error";
+// ── Toast Alert ────────────────────────────────────────────────
+function Toast({ toasts }) {
   return (
-    <div
-      style={{
-        display: "flex",
-        alignItems: "flex-start",
-        gap: 10,
-        padding: "12px 16px",
-        borderRadius: "var(--radius)",
-        marginBottom: 16,
-        background: isError ? "var(--bg-danger)" : "var(--bg-success)",
-        border: `0.5px solid ${isError ? "var(--border-danger)" : "var(--border-success)"}`,
-        color: isError ? "var(--text-danger)" : "var(--text-success)",
-        fontSize: 14,
-      }}
-    >
-      <i
-        className={`ti ti-${isError ? "alert-circle" : "circle-check"}`}
-        style={{ fontSize: 16, marginTop: 1, flexShrink: 0 }}
-        aria-hidden="true"
-      />
-      <span style={{ flex: 1, wordBreak: "break-word" }}>{message}</span>
+    <div className="toast-container">
+      {toasts.map((t) => (
+        <div key={t.id} className={`toast toast--${t.type}`}>
+          <span className="toast__icon">
+            {t.type === "success" ? "✓" : "✕"}
+          </span>
+          <div className="toast__body">
+            <p className="toast__title">{t.title}</p>
+            {t.sub && <p className="toast__sub">{t.sub}</p>}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ── ID Panel ───────────────────────────────────────────────────
+function IDPanel({ ids }) {
+  const [copied, setCopied] = useState(null);
+  if (!ids.length) return null;
+  const doCopy = (id, i) => {
+    copyText(id);
+    setCopied(i);
+    setTimeout(() => setCopied(null), 1500);
+  };
+  return (
+    <div className="id-panel">
+      <p className="id-panel__label">
+        🔑 IDs criados — use estes para todas as operações
+      </p>
+      <div className="id-panel__list">
+        {ids.map((item, i) => (
+          <div key={i} className="id-row">
+            <div className="id-row__avatar">
+              {item.titular[0].toUpperCase()}
+            </div>
+            <span className="id-row__name">{item.titular}</span>
+            <span className="id-row__uuid">{item.id}</span>
+            <button
+              className={`id-row__copy${copied === i ? " copied" : ""}`}
+              onClick={() => doCopy(item.id, i)}
+            >
+              {copied === i ? "✓ Copiado" : "Copiar"}
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ── Tutorial ───────────────────────────────────────────────────
+function Tutorial() {
+  const [open, setOpen] = useState(false);
+  const steps = [
+    {
+      n: "01",
+      color: "#6366f1",
+      title: "Criar conta",
+      desc: "Informe o nome do titular. O UUID é gerado automaticamente e aparece no painel acima.",
+    },
+    {
+      n: "02",
+      color: "#22c55e",
+      title: "Copiar ID",
+      desc: "Clique em 'Copiar' no painel de IDs. Você precisará do UUID para todas as operações.",
+    },
+    {
+      n: "03",
+      color: "#3b82f6",
+      title: "Depositar",
+      desc: "Cole o ID no campo de depósito. O saldo é sincronizado via Kafka em tempo real.",
+    },
+    {
+      n: "04",
+      color: "#f59e0b",
+      title: "Consultar saldo",
+      desc: "Informe o UUID para ver o saldo atual e os dados do titular no Read Model.",
+    },
+    {
+      n: "05",
+      color: "#a855f7",
+      title: "Transferir",
+      desc: "Você precisa de dois IDs. Crie duas contas e faça a transferência atômica entre elas.",
+    },
+    {
+      n: "06",
+      color: "#ec4899",
+      title: "Ver extrato",
+      desc: "O extrato é a linha do tempo imutável de eventos — Event Store completo da conta.",
+    },
+  ];
+  return (
+    <div className="tutorial">
+      <button
+        className={`tutorial__toggle${open ? " open" : ""}`}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <span>
+          <span className="tutorial__icon">📖</span> Como usar o Elite Bank
+        </span>
+        <span className="tutorial__chevron">⌄</span>
+      </button>
+      {open && (
+        <div className="tutorial__body">
+          {steps.map((s, i) => (
+            <div key={i} className="tutorial__step">
+              <div
+                className="tutorial__num"
+                style={{
+                  color: s.color,
+                  background: s.color + "18",
+                  borderColor: s.color + "30",
+                }}
+              >
+                {s.n}
+              </div>
+              <div>
+                <p className="tutorial__step-title">{s.title}</p>
+                <p className="tutorial__step-desc">{s.desc}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Shared UI ─────────────────────────────────────────────────
+function Msg({ type, text, onClose }) {
+  if (!text) return null;
+  return (
+    <div className={`msg msg--${type}`}>
+      <span>{type === "error" ? "✕" : "✓"}</span>
+      <span className="msg__text">{text}</span>
       {onClose && (
-        <button
-          onClick={onClose}
-          style={{
-            background: "none",
-            border: "none",
-            cursor: "pointer",
-            color: "inherit",
-            padding: 0,
-            flexShrink: 0,
-          }}
-        >
-          <i className="ti ti-x" style={{ fontSize: 15 }} aria-hidden="true" />
+        <button className="msg__close" onClick={onClose}>
+          ×
         </button>
       )}
     </div>
   );
 }
 
-function Card({ children, style }) {
+function Field({ label, id, children }) {
   return (
-    <div
-      style={{
-        background: "var(--surface-2)",
-        border: "0.5px solid var(--border)",
-        borderRadius: 12,
-        padding: "1.25rem",
-        ...style,
-      }}
-    >
-      {children}
-    </div>
-  );
-}
-
-function SectionTitle({ icon, children }) {
-  return (
-    <h2
-      style={{
-        display: "flex",
-        alignItems: "center",
-        gap: 8,
-        fontSize: 15,
-        fontWeight: 500,
-        margin: "0 0 1rem",
-        color: "var(--text-primary)",
-      }}
-    >
-      <i
-        className={`ti ti-${icon}`}
-        style={{ fontSize: 17, color: "var(--text-accent)" }}
-        aria-hidden="true"
-      />
-      {children}
-    </h2>
-  );
-}
-
-function InputGroup({ label, id, children }) {
-  return (
-    <div
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        gap: 5,
-        marginBottom: 12,
-      }}
-    >
-      <label
-        htmlFor={id}
-        style={{
-          fontSize: 13,
-          color: "var(--text-secondary)",
-          fontWeight: 500,
-        }}
-      >
+    <div className="field">
+      <label htmlFor={id} className="field__label">
         {label}
       </label>
       {children}
@@ -149,19 +196,32 @@ function InputGroup({ label, id, children }) {
   );
 }
 
-// ── Criar conta ──────────────────────────────────────────────
+function CardTitle({ icon, color, children }) {
+  return (
+    <div className="card-title">
+      <span
+        className="card-title__icon"
+        style={{ background: color + "18", borderColor: color + "30", color }}
+      >
+        {icon}
+      </span>
+      <span>{children}</span>
+    </div>
+  );
+}
+
+// ── Criar Conta ────────────────────────────────────────────────
 function CriarConta({ onSuccess }) {
   const [titular, setTitular] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-
-  const handleSubmit = async () => {
+  const submit = async () => {
     if (!titular.trim()) return setError("Informe o nome do titular.");
     setLoading(true);
     setError(null);
     try {
       const id = await api.criarConta(titular.trim());
-      onSuccess(`Conta criada! ID: ${id}`);
+      onSuccess({ type: "account", id, titular: titular.trim() });
       setTitular("");
     } catch (e) {
       setError(e.message);
@@ -169,51 +229,49 @@ function CriarConta({ onSuccess }) {
       setLoading(false);
     }
   };
-
   return (
-    <Card>
-      <SectionTitle icon="plus">Criar conta</SectionTitle>
-      <Alert type="error" message={error} onClose={() => setError(null)} />
-      <InputGroup label="Nome do titular" id="titular">
+    <div className="card">
+      <CardTitle icon="＋" color="#22c55e">
+        Nova conta
+      </CardTitle>
+      <Msg type="error" text={error} onClose={() => setError(null)} />
+      <Field label="Nome do titular" id="c-titular">
         <input
-          id="titular"
+          id="c-titular"
           value={titular}
           onChange={(e) => setTitular(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
+          onKeyDown={(e) => e.key === "Enter" && submit()}
           placeholder="Ex: João Silva"
         />
-      </InputGroup>
-      <button
-        onClick={handleSubmit}
-        disabled={loading}
-        style={{ width: "100%", marginTop: 4 }}
-      >
+      </Field>
+      <button className="btn btn--green" onClick={submit} disabled={loading}>
         {loading ? "Criando…" : "Criar conta"}
       </button>
-    </Card>
+    </div>
   );
 }
 
-// ── Depositar / Sacar ─────────────────────────────────────────
+// ── Depositar / Sacar ──────────────────────────────────────────
 function MovimentarConta({ onSuccess }) {
-  const [modo, setModo] = useState("depositar");
+  const [modo, setModo] = useState("dep");
   const [id, setId] = useState("");
   const [valor, setValor] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-
-  const handleSubmit = async () => {
+  const isDep = modo === "dep";
+  const submit = async () => {
     if (!id.trim()) return setError("Informe o ID da conta.");
     const v = parseFloat(valor);
-    if (isNaN(v) || v <= 0) return setError("Informe um valor válido.");
+    if (isNaN(v) || v <= 0) return setError("Valor inválido.");
     setLoading(true);
     setError(null);
     try {
-      if (modo === "depositar") await api.depositar(id.trim(), v);
+      if (isDep) await api.depositar(id.trim(), v);
       else await api.sacar(id.trim(), v);
-      onSuccess(
-        `${modo === "depositar" ? "Depósito" : "Saque"} de ${formatBRL(v)} realizado.`,
-      );
+      onSuccess({
+        type: "op",
+        msg: `${isDep ? "Depósito" : "Saque"} de ${fmt(v)} realizado com sucesso.`,
+      });
       setValor("");
     } catch (e) {
       setError(e.message);
@@ -221,96 +279,85 @@ function MovimentarConta({ onSuccess }) {
       setLoading(false);
     }
   };
-
   return (
-    <Card>
-      <SectionTitle icon="arrows-exchange">
-        {modo === "depositar" ? "Depositar" : "Sacar"}
-      </SectionTitle>
-      <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
-        {[
-          ["depositar", "arrow-bar-down", "Depositar"],
-          ["sacar", "arrow-bar-up", "Sacar"],
-        ].map(([m, icon, label]) => (
-          <button
-            key={m}
-            onClick={() => {
-              setModo(m);
-              setError(null);
-            }}
-            style={{
-              flex: 1,
-              background: modo === m ? "var(--bg-accent)" : "var(--surface-1)",
-              color:
-                modo === m ? "var(--text-accent)" : "var(--text-secondary)",
-              border: `0.5px solid ${modo === m ? "var(--border-accent)" : "var(--border)"}`,
-            }}
-          >
-            <i
-              className={`ti ti-${icon}`}
-              style={{ marginRight: 6 }}
-              aria-hidden="true"
-            />
-            {label}
-          </button>
-        ))}
+    <div className="card">
+      <CardTitle icon={isDep ? "↓" : "↑"} color={isDep ? "#3b82f6" : "#ef4444"}>
+        {isDep ? "Depositar" : "Sacar"}
+      </CardTitle>
+      <div className="toggle-bar">
+        <button
+          className={`toggle-bar__btn${isDep ? " active-blue" : ""}`}
+          onClick={() => {
+            setModo("dep");
+            setError(null);
+          }}
+        >
+          ↓ Depositar
+        </button>
+        <button
+          className={`toggle-bar__btn${!isDep ? " active-red" : ""}`}
+          onClick={() => {
+            setModo("saq");
+            setError(null);
+          }}
+        >
+          ↑ Sacar
+        </button>
       </div>
-      <Alert type="error" message={error} onClose={() => setError(null)} />
-      <InputGroup label="ID da conta (UUID)" id="mov-id">
+      <Msg type="error" text={error} onClose={() => setError(null)} />
+      <Field label="ID da conta" id="m-id">
         <input
-          id="mov-id"
+          id="m-id"
           value={id}
           onChange={(e) => setId(e.target.value)}
-          placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+          placeholder="Cole o UUID aqui"
         />
-      </InputGroup>
-      <InputGroup label="Valor (R$)" id="mov-valor">
+      </Field>
+      <Field label="Valor (R$)" id="m-val">
         <input
-          id="mov-valor"
+          id="m-val"
           type="number"
           min="0.01"
           step="0.01"
           value={valor}
           onChange={(e) => setValor(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
+          onKeyDown={(e) => e.key === "Enter" && submit()}
           placeholder="0,00"
         />
-      </InputGroup>
+      </Field>
       <button
-        onClick={handleSubmit}
+        className={`btn ${isDep ? "btn--blue" : "btn--red"}`}
+        onClick={submit}
         disabled={loading}
-        style={{ width: "100%", marginTop: 4 }}
       >
-        {loading
-          ? "Processando…"
-          : modo === "depositar"
-            ? "Depositar"
-            : "Sacar"}
+        {loading ? "Processando…" : isDep ? "Depositar" : "Sacar"}
       </button>
-    </Card>
+    </div>
   );
 }
 
-// ── Transferir ────────────────────────────────────────────────
+// ── Transferir ─────────────────────────────────────────────────
 function Transferir({ onSuccess }) {
   const [origem, setOrigem] = useState("");
   const [destino, setDestino] = useState("");
   const [valor, setValor] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-
-  const handleSubmit = async () => {
+  const submit = async () => {
     if (!origem.trim() || !destino.trim())
       return setError("Informe os dois IDs.");
     if (origem.trim() === destino.trim())
-      return setError("Origem e destino não podem ser iguais.");
+      return setError("Origem e destino iguais.");
     const v = parseFloat(valor);
-    if (isNaN(v) || v <= 0) return setError("Informe um valor válido.");
+    if (isNaN(v) || v <= 0) return setError("Valor inválido.");
     setLoading(true);
     setError(null);
     try {
       await api.transferir(origem.trim(), destino.trim(), v);
-      onSuccess(`Transferência de ${formatBRL(v)} realizada.`);
+      onSuccess({
+        type: "op",
+        msg: `Transferência de ${fmt(v)} realizada com sucesso.`,
+      });
       setOrigem("");
       setDestino("");
       setValor("");
@@ -320,57 +367,53 @@ function Transferir({ onSuccess }) {
       setLoading(false);
     }
   };
-
   return (
-    <Card>
-      <SectionTitle icon="transfer">Transferir</SectionTitle>
-      <Alert type="error" message={error} onClose={() => setError(null)} />
-      <InputGroup label="Conta de origem (UUID)" id="tr-origem">
+    <div className="card">
+      <CardTitle icon="⇄" color="#a855f7">
+        Transferir
+      </CardTitle>
+      <Msg type="error" text={error} onClose={() => setError(null)} />
+      <Field label="Conta de origem" id="t-ori">
         <input
-          id="tr-origem"
+          id="t-ori"
           value={origem}
           onChange={(e) => setOrigem(e.target.value)}
-          placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+          placeholder="UUID de origem"
         />
-      </InputGroup>
-      <InputGroup label="Conta de destino (UUID)" id="tr-destino">
+      </Field>
+      <Field label="Conta de destino" id="t-dest">
         <input
-          id="tr-destino"
+          id="t-dest"
           value={destino}
           onChange={(e) => setDestino(e.target.value)}
-          placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+          placeholder="UUID de destino"
         />
-      </InputGroup>
-      <InputGroup label="Valor (R$)" id="tr-valor">
+      </Field>
+      <Field label="Valor (R$)" id="t-val">
         <input
-          id="tr-valor"
+          id="t-val"
           type="number"
           min="0.01"
           step="0.01"
           value={valor}
           onChange={(e) => setValor(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
+          onKeyDown={(e) => e.key === "Enter" && submit()}
           placeholder="0,00"
         />
-      </InputGroup>
-      <button
-        onClick={handleSubmit}
-        disabled={loading}
-        style={{ width: "100%", marginTop: 4 }}
-      >
+      </Field>
+      <button className="btn btn--purple" onClick={submit} disabled={loading}>
         {loading ? "Transferindo…" : "Transferir"}
       </button>
-    </Card>
+    </div>
   );
 }
 
-// ── Consultar saldo ───────────────────────────────────────────
+// ── Consultar Saldo ────────────────────────────────────────────
 function ConsultarSaldo() {
   const [id, setId] = useState("");
   const [conta, setConta] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-
   const buscar = async () => {
     if (!id.trim()) return;
     setLoading(true);
@@ -384,116 +427,51 @@ function ConsultarSaldo() {
       setLoading(false);
     }
   };
-
   return (
-    <Card>
-      <SectionTitle icon="wallet">Consultar saldo</SectionTitle>
-      <Alert type="error" message={error} onClose={() => setError(null)} />
-      <div style={{ display: "flex", gap: 8, marginBottom: conta ? 16 : 0 }}>
+    <div className="card">
+      <CardTitle icon="◎" color="#f59e0b">
+        Consultar saldo
+      </CardTitle>
+      <Msg type="error" text={error} onClose={() => setError(null)} />
+      <div className="inline-search">
         <input
           value={id}
           onChange={(e) => setId(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && buscar()}
-          placeholder="UUID da conta"
-          style={{ flex: 1 }}
+          placeholder="Cole o UUID aqui"
         />
-        <button
-          onClick={buscar}
-          disabled={loading}
-          style={{ whiteSpace: "nowrap" }}
-        >
+        <button className="btn btn--amber" onClick={buscar} disabled={loading}>
           {loading ? "…" : "Consultar"}
         </button>
       </div>
       {conta && (
-        <div
-          style={{
-            borderTop: "0.5px solid var(--border)",
-            paddingTop: 14,
-            marginTop: 4,
-          }}
-        >
-          <div
-            style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}
-          >
-            <div
-              style={{
-                background: "var(--surface-1)",
-                borderRadius: "var(--radius)",
-                padding: 12,
-              }}
-            >
-              <p
-                style={{
-                  margin: "0 0 4px",
-                  fontSize: 12,
-                  color: "var(--text-muted)",
-                }}
-              >
-                Titular
-              </p>
-              <p
-                style={{
-                  margin: 0,
-                  fontSize: 14,
-                  fontWeight: 500,
-                  color: "var(--text-primary)",
-                }}
-              >
-                {conta.titular ?? "—"}
-              </p>
+        <div className="saldo-result">
+          <div className="saldo-result__row">
+            <div>
+              <span className="field__label">Titular</span>
+              <p className="saldo-result__name">{conta.titular ?? "—"}</p>
             </div>
-            <div
-              style={{
-                background: "var(--surface-1)",
-                borderRadius: "var(--radius)",
-                padding: 12,
-              }}
-            >
-              <p
-                style={{
-                  margin: "0 0 4px",
-                  fontSize: 12,
-                  color: "var(--text-muted)",
-                }}
-              >
-                Saldo
-              </p>
-              <p
-                style={{
-                  margin: 0,
-                  fontSize: 20,
-                  fontWeight: 500,
-                  color: "var(--text-success)",
-                }}
-              >
-                {formatBRL(conta.saldo)}
-              </p>
-            </div>
+            <span className="badge badge--green">Ativa</span>
           </div>
-          <p
-            style={{
-              margin: "10px 0 0",
-              fontSize: 11,
-              color: "var(--text-muted)",
-              fontFamily: "var(--font-mono)",
-            }}
-          >
-            ID: {conta.id} · versão {conta.versao}
+          <div className="saldo-result__box">
+            <span className="field__label">Saldo disponível</span>
+            <p className="saldo-result__value">{fmt(conta.saldo)}</p>
+          </div>
+          <p className="saldo-result__meta">
+            v{conta.versao} · {conta.id}
           </p>
         </div>
       )}
-    </Card>
+    </div>
   );
 }
 
-// ── Extrato ───────────────────────────────────────────────────
+// ── Extrato ────────────────────────────────────────────────────
 function Extrato() {
   const [id, setId] = useState("");
   const [eventos, setEventos] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-
   const buscar = async () => {
     if (!id.trim()) return;
     setLoading(true);
@@ -507,280 +485,198 @@ function Extrato() {
       setLoading(false);
     }
   };
-
-  const tipoLabel = (evento) => {
-    const tipo =
-      Object.values(evento).find(
-        (v) => typeof v === "string" && v.includes("Event"),
-      ) ?? "";
-    if (
-      tipo.toLowerCase().includes("created") ||
-      tipo.toLowerCase().includes("criado")
-    )
-      return { label: "Criação", color: "var(--text-accent)", icon: "plus" };
-    if (
-      tipo.toLowerCase().includes("deposit") ||
-      tipo.toLowerCase().includes("deposit")
-    )
-      return {
-        label: "Depósito",
-        color: "var(--text-success)",
-        icon: "arrow-bar-down",
-      };
-    if (
-      tipo.toLowerCase().includes("withdraw") ||
-      tipo.toLowerCase().includes("saque")
-    )
-      return {
-        label: "Saque",
-        color: "var(--text-danger)",
-        icon: "arrow-bar-up",
-      };
-    return {
-      label: tipo || "Evento",
-      color: "var(--text-secondary)",
-      icon: "clock",
-    };
+  const info = (ev) => {
+    const s = Object.values(ev)
+      .map((v) => String(v).toLowerCase())
+      .join(" ");
+    if (s.includes("creat") || s.includes("criado"))
+      return { label: "Criação", color: "#6366f1", icon: "✦" };
+    if (s.includes("deposit"))
+      return { label: "Depósito", color: "#22c55e", icon: "↓" };
+    if (s.includes("withdraw") || s.includes("saque") || s.includes("saqu"))
+      return { label: "Saque", color: "#ef4444", icon: "↑" };
+    if (s.includes("transfer"))
+      return { label: "Transferência", color: "#a855f7", icon: "⇄" };
+    return { label: "Evento", color: "#555", icon: "·" };
   };
-
   return (
-    <Card style={{ gridColumn: "1 / -1" }}>
-      <SectionTitle icon="list">Extrato da conta</SectionTitle>
-      <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
+    <div className="card">
+      <CardTitle icon="≡" color="#ec4899">
+        Extrato da conta
+      </CardTitle>
+      <div className="inline-search">
         <input
           value={id}
           onChange={(e) => setId(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && buscar()}
-          placeholder="UUID da conta"
-          style={{ flex: 1 }}
+          placeholder="Cole o UUID da conta"
         />
-        <button
-          onClick={buscar}
-          disabled={loading}
-          style={{ whiteSpace: "nowrap" }}
-        >
-          {loading ? "Carregando…" : "Ver extrato"}
+        <button className="btn btn--pink" onClick={buscar} disabled={loading}>
+          {loading ? "…" : "Ver extrato"}
         </button>
       </div>
-      <Alert type="error" message={error} onClose={() => setError(null)} />
+      <Msg type="error" text={error} onClose={() => setError(null)} />
       {eventos && eventos.length === 0 && (
-        <p
-          style={{
-            color: "var(--text-muted)",
-            fontSize: 14,
-            textAlign: "center",
-            padding: "1rem 0",
-            margin: 0,
-          }}
-        >
-          Nenhum evento encontrado para esta conta.
-        </p>
+        <p className="extrato-empty">Nenhum evento encontrado.</p>
       )}
       {eventos && eventos.length > 0 && (
-        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <div className="extrato-list">
+          <p className="extrato-count">
+            {eventos.length} evento{eventos.length !== 1 ? "s" : ""} registrado
+            {eventos.length !== 1 ? "s" : ""}
+          </p>
           {eventos.map((ev, i) => {
-            const { label, color, icon } = tipoLabel(ev);
+            const { label, color, icon } = info(ev);
             const campos = Object.entries(ev).filter(
               ([k]) =>
-                !k.toLowerCase().includes("type") &&
-                !k.toLowerCase().includes("tipo"),
+                !["type", "tipo", "@type", "eventtype"].includes(
+                  k.toLowerCase(),
+                ),
             );
             return (
               <div
                 key={i}
-                style={{
-                  background: "var(--surface-1)",
-                  borderRadius: "var(--radius)",
-                  padding: "10px 14px",
-                  display: "flex",
-                  alignItems: "flex-start",
-                  gap: 12,
-                }}
+                className="extrato-item"
+                style={{ borderColor: color + "20" }}
               >
                 <div
+                  className="extrato-item__icon"
                   style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    width: 32,
-                    height: 32,
-                    borderRadius: "50%",
-                    background: "var(--surface-2)",
-                    flexShrink: 0,
+                    background: color + "15",
+                    borderColor: color + "25",
+                    color,
                   }}
                 >
-                  <i
-                    className={`ti ti-${icon}`}
-                    style={{ fontSize: 15, color }}
-                    aria-hidden="true"
-                  />
+                  {icon}
                 </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <p
-                    style={{
-                      margin: "0 0 6px",
-                      fontSize: 13,
-                      fontWeight: 500,
-                      color,
-                    }}
-                  >
-                    {label}
-                  </p>
-                  <div
-                    style={{
-                      display: "flex",
-                      flexWrap: "wrap",
-                      gap: "4px 16px",
-                    }}
-                  >
+                <div className="extrato-item__body">
+                  <div className="extrato-item__header">
+                    <span className="extrato-item__label" style={{ color }}>
+                      {label}
+                    </span>
+                    <span className="extrato-item__seq">#{i + 1}</span>
+                  </div>
+                  <div className="extrato-item__fields">
                     {campos.map(([k, v]) => (
-                      <span
-                        key={k}
-                        style={{ fontSize: 12, color: "var(--text-secondary)" }}
-                      >
-                        <span style={{ color: "var(--text-muted)" }}>
-                          {k}:{" "}
+                      <span key={k} className="extrato-item__field">
+                        <span className="extrato-item__key">{k}: </span>
+                        <span className="extrato-item__val">
+                          {typeof v === "number" &&
+                          (k.includes("valor") || k.includes("amount"))
+                            ? fmt(v)
+                            : typeof v === "string" &&
+                                v.match(/\d{4}-\d{2}-\d{2}T/)
+                              ? fmtDate(v)
+                              : String(v)}
                         </span>
-                        {typeof v === "number" &&
-                        (k.toLowerCase().includes("valor") ||
-                          k.toLowerCase().includes("amount"))
-                          ? formatBRL(v)
-                          : typeof v === "string" && v.includes("T")
-                            ? formatDate(v)
-                            : String(v)}
                       </span>
                     ))}
                   </div>
                 </div>
-                <span
-                  style={{
-                    fontSize: 11,
-                    color: "var(--text-muted)",
-                    flexShrink: 0,
-                  }}
-                >
-                  #{i + 1}
-                </span>
               </div>
             );
           })}
         </div>
       )}
-    </Card>
+    </div>
   );
 }
 
-// ── App principal ─────────────────────────────────────────────
+// ── App ────────────────────────────────────────────────────────
 export default function App() {
-  const [toast, setToast] = useState(null);
+  const [toasts, setToasts] = useState([]);
+  const [ids, setIds] = useState([]);
 
-  const showSuccess = useCallback((msg) => {
-    setToast(msg);
-    setTimeout(() => setToast(null), 6000);
+  const addToast = (toast) => {
+    const id = Date.now();
+    setToasts((p) => [...p, { ...toast, id }]);
+    setTimeout(() => setToasts((p) => p.filter((t) => t.id !== id)), 4000);
+  };
+
+  const onSuccess = useCallback((payload) => {
+    if (payload.type === "account") {
+      addToast({
+        type: "success",
+        title: "Conta criada com sucesso!",
+        sub: `ID: ${payload.id}`,
+      });
+      setIds((p) =>
+        [{ id: payload.id, titular: payload.titular }, ...p].slice(0, 8),
+      );
+    } else {
+      addToast({ type: "success", title: payload.msg });
+    }
   }, []);
 
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        background: "var(--surface-0)",
-        fontFamily: "var(--font-sans)",
-      }}
-    >
-      <header
-        style={{
-          borderBottom: "0.5px solid var(--border)",
-          background: "var(--surface-2)",
-          padding: "0 2rem",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          height: 56,
-          position: "sticky",
-          top: 0,
-          zIndex: 10,
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <i
-            className="ti ti-building-bank"
-            style={{ fontSize: 22, color: "var(--text-accent)" }}
-            aria-hidden="true"
-          />
-          <span
-            style={{
-              fontWeight: 500,
-              fontSize: 16,
-              color: "var(--text-primary)",
-            }}
-          >
-            Elite Bank
-          </span>
-          <span
-            style={{
-              background: "var(--bg-accent)",
-              color: "var(--text-accent)",
-              fontSize: 11,
-              fontWeight: 500,
-              padding: "3px 9px",
-              borderRadius: "var(--radius)",
-            }}
-          >
-            CQRS · Event Sourcing
-          </span>
+    <div className="app">
+      <Toast toasts={toasts} />
+
+      {/* NAV */}
+      <nav className="nav">
+        <div className="nav__logo">
+          <div className="nav__logo-icon">🏦</div>
+          <div>
+            <div className="nav__logo-name">Elite Bank</div>
+            <div className="nav__logo-sub">CQRS · Event Sourcing</div>
+          </div>
         </div>
         <a
           href="http://localhost:8080/swagger-ui/index.html"
           target="_blank"
           rel="noopener noreferrer"
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 5,
-            fontSize: 13,
-            color: "var(--text-secondary)",
-            textDecoration: "none",
-          }}
+          className="nav__swagger"
         >
-          <i
-            className="ti ti-api"
-            style={{ fontSize: 14 }}
-            aria-hidden="true"
-          />
-          Swagger
-          <i
-            className="ti ti-external-link"
-            style={{ fontSize: 12 }}
-            aria-hidden="true"
-          />
+          ⚡ Swagger
         </a>
-      </header>
+      </nav>
 
-      <main style={{ maxWidth: 960, margin: "0 auto", padding: "2rem 1.5rem" }}>
-        {toast && (
-          <Alert
-            type="success"
-            message={toast}
-            onClose={() => setToast(null)}
-          />
-        )}
+      {/* HERO */}
+      <div className="hero">
+        <h1 className="hero__title">Banco Digital</h1>
+        <p className="hero__sub">Elite Bank</p>
+      </div>
 
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
-            gap: 16,
-            marginBottom: 16,
-          }}
-        >
-          <CriarConta onSuccess={showSuccess} />
-          <MovimentarConta onSuccess={showSuccess} />
-          <Transferir onSuccess={showSuccess} />
+      {/* MAIN */}
+      <main className="main">
+        <Tutorial />
+        <IDPanel ids={ids} />
+
+        <div className="grid-4">
+          <CriarConta onSuccess={onSuccess} />
+          <MovimentarConta onSuccess={onSuccess} />
+          <Transferir onSuccess={onSuccess} />
           <ConsultarSaldo />
         </div>
 
         <Extrato />
       </main>
+
+      {/* FOOTER */}
+      <footer className="footer">
+        <div className="footer__inner">
+          <div className="footer__brand">
+            <div className="footer__brand-icon">🏦</div>
+            <span className="footer__brand-name">Elite Bank</span>
+          </div>
+          <div className="footer__divider" />
+          <div className="footer__author">
+            <span className="footer__by">Desenvolvido por</span>
+            <a
+              href="https://github.com/Ericlecio"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="footer__link"
+            >
+              <div className="footer__avatar">E</div>
+              <div>
+                <p className="footer__dev-name">Ericlecio Morais</p>
+                <p className="footer__dev-github">github.com/Ericlecio</p>
+              </div>
+            </a>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }
