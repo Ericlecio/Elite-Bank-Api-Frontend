@@ -586,6 +586,20 @@ function Extrato() {
 export default function App() {
   const [toasts, setToasts] = useState([]);
   const [ids, setIds] = useState([]);
+  const [theme, setTheme] = useState("dark"); // Estado para o tema
+
+  useEffect(() => {
+    // Aplica a classe ao body toda vez que o tema mudar
+    if (theme === "light") {
+      document.body.classList.add("light-mode");
+    } else {
+      document.body.classList.remove("light-mode");
+    }
+  }, [theme]);
+
+  const toggleTheme = () => {
+    setTheme((prev) => (prev === "dark" ? "light" : "dark"));
+  };
 
   const addToast = (toast) => {
     const id = Date.now();
@@ -621,14 +635,34 @@ export default function App() {
             <div className="nav__logo-sub">CQRS · Event Sourcing</div>
           </div>
         </div>
-        <a
-          href="http://localhost:8080/swagger-ui/index.html"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="nav__swagger"
-        >
-          ⚡ Swagger
-        </a>
+
+        <div style={{ display: "flex", gap: "16px", alignItems: "center" }}>
+          <button
+            onClick={toggleTheme}
+            style={{
+              background: "transparent",
+              border: "1px solid var(--border-inner)",
+              color: "var(--text-main)",
+              padding: "6px 12px",
+              borderRadius: "8px",
+              cursor: "pointer",
+              fontSize: "12px",
+              fontWeight: "bold",
+              transition: "border-color 0.15s, color 0.15s",
+            }}
+          >
+            {theme === "dark" ? "☀️ Claro" : "🌙 Escuro"}
+          </button>
+
+          <a
+            href="http://localhost:8080/swagger-ui/index.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="nav__swagger"
+          >
+            ⚡ Swagger
+          </a>
+        </div>
       </nav>
 
       {/* HERO */}

@@ -1,6 +1,45 @@
 /* ═══════════════════════════════════════════════
-   ELITE BANK — App.css
+   ELITE BANK — index.css
    ═══════════════════════════════════════════════ */
+
+/* ── Variáveis de Tema ────────────────────────────── */
+:root {
+  --bg-body: #000000;
+  --text-main: #ffffff;
+  --text-muted: #555555;
+  --text-secondary: #aaaaaa;
+
+  --bg-nav: #060606;
+  --border-nav: #161616;
+
+  --bg-card: #0d0d0d;
+  --border-card: #1e1e1e;
+
+  --bg-inner: #080808; /* Para inputs, id-rows, etc */
+  --border-inner: #1a1a1a;
+
+  --bg-hover: #111111;
+  --border-hover: #2a2a2a;
+}
+
+.light-mode {
+  --bg-body: #f3f4f6;
+  --text-main: #111827;
+  --text-muted: #6b7280;
+  --text-secondary: #4b5563;
+
+  --bg-nav: #ffffff;
+  --border-nav: #e5e7eb;
+
+  --bg-card: #ffffff;
+  --border-card: #e5e7eb;
+
+  --bg-inner: #f9fafb;
+  --border-inner: #d1d5db;
+
+  --bg-hover: #e5e7eb;
+  --border-hover: #9ca3af;
+}
 
 /* ── Reset & Base ─────────────────────────────── */
 *,
@@ -18,24 +57,27 @@ html {
 body {
   font-family:
     -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", sans-serif;
-  background: #000;
-  color: #fff;
+  background: var(--bg-body);
+  color: var(--text-main);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  transition:
+    background-color 0.3s,
+    color 0.3s;
 }
 
 ::-webkit-scrollbar {
   width: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #000;
+  background: var(--bg-body);
 }
 ::-webkit-scrollbar-thumb {
-  background: #222;
+  background: var(--border-hover);
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #333;
+  background: var(--text-muted);
 }
 
 /* ── App wrapper ──────────────────────────────── */
@@ -120,8 +162,8 @@ body {
 /* ── Nav ──────────────────────────────────────── */
 .nav {
   height: 58px;
-  background: #060606;
-  border-bottom: 1px solid #161616;
+  background: var(--bg-nav);
+  border-bottom: 1px solid var(--border-nav);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -129,6 +171,9 @@ body {
   position: sticky;
   top: 0;
   z-index: 100;
+  transition:
+    background-color 0.3s,
+    border-color 0.3s;
 }
 
 .nav__logo {
@@ -154,7 +199,7 @@ body {
   font-weight: 900;
   letter-spacing: -0.03em;
   line-height: 1;
-  background: linear-gradient(90deg, #fff 30%, #818cf8);
+  background: linear-gradient(90deg, var(--text-main) 30%, #818cf8);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -162,7 +207,7 @@ body {
 
 .nav__logo-sub {
   font-size: 9px;
-  color: #333;
+  color: var(--text-muted);
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -170,10 +215,10 @@ body {
 
 .nav__swagger {
   font-size: 12px;
-  color: #aaa;
+  color: var(--text-secondary);
   text-decoration: none;
-  background: #111;
-  border: 1px solid #222;
+  background: var(--bg-hover);
+  border: 1px solid var(--border-inner);
   border-radius: 8px;
   padding: 6px 14px;
   font-weight: 600;
@@ -183,15 +228,15 @@ body {
     color 0.15s;
 }
 .nav__swagger:hover {
-  color: #fff;
-  border-color: #444;
+  color: var(--text-main);
+  border-color: var(--text-muted);
 }
 
 /* ── Hero ─────────────────────────────────────── */
 .hero {
   text-align: center;
   padding: 3rem clamp(1rem, 5vw, 2rem) 2.5rem;
-  border-bottom: 1px solid #111;
+  border-bottom: 1px solid var(--border-nav);
 }
 
 .hero__title {
@@ -199,7 +244,11 @@ body {
   font-weight: 900;
   letter-spacing: -0.04em;
   line-height: 1.05;
-  background: linear-gradient(180deg, #fff 0%, #555 100%);
+  background: linear-gradient(
+    180deg,
+    var(--text-main) 0%,
+    var(--text-muted) 100%
+  );
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -209,7 +258,7 @@ body {
 .hero__sub {
   font-size: 14px;
   font-weight: 700;
-  color: #444;
+  color: var(--text-secondary);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -233,23 +282,25 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: #0d0d0d;
-  border: 1px solid #1e1e1e;
+  background: var(--bg-card);
+  border: 1px solid var(--border-card);
   border-radius: 12px;
   padding: 13px 18px;
-  color: #fff;
+  color: var(--text-main);
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
   letter-spacing: 0.02em;
-  transition: border-color 0.15s;
+  transition:
+    border-color 0.15s,
+    background-color 0.3s;
 }
 .tutorial__toggle:hover {
-  border-color: #333;
+  border-color: var(--border-hover);
 }
 .tutorial__toggle.open {
   border-radius: 12px 12px 0 0;
-  border-color: #2a2a2a;
+  border-color: var(--border-hover);
 }
 
 .tutorial__icon {
@@ -258,7 +309,7 @@ body {
 }
 
 .tutorial__chevron {
-  color: #444;
+  color: var(--text-secondary);
   font-size: 18px;
   transition: transform 0.2s;
 }
@@ -267,14 +318,15 @@ body {
 }
 
 .tutorial__body {
-  background: #080808;
-  border: 1px solid #1e1e1e;
+  background: var(--bg-inner);
+  border: 1px solid var(--border-card);
   border-top: none;
   border-radius: 0 0 12px 12px;
   padding: 1.25rem 1.5rem;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 16px;
+  transition: background-color 0.3s;
 }
 
 .tutorial__step {
@@ -299,27 +351,30 @@ body {
 .tutorial__step-title {
   font-size: 13px;
   font-weight: 700;
-  color: #fff;
+  color: var(--text-main);
   margin-bottom: 4px;
 }
 .tutorial__step-desc {
   font-size: 12px;
-  color: #555;
+  color: var(--text-muted);
   line-height: 1.6;
 }
 
 /* ── ID Panel ─────────────────────────────────── */
 .id-panel {
-  background: #0d0d0d;
-  border: 1px solid #1e1e1e;
+  background: var(--bg-card);
+  border: 1px solid var(--border-card);
   border-radius: 12px;
   padding: 1rem 1.25rem;
   margin-bottom: 16px;
+  transition:
+    background-color 0.3s,
+    border-color 0.3s;
 }
 
 .id-panel__label {
   font-size: 11px;
-  color: #555;
+  color: var(--text-muted);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.07em;
@@ -336,10 +391,13 @@ body {
   display: flex;
   align-items: center;
   gap: 10px;
-  background: #080808;
-  border: 1px solid #1a1a1a;
+  background: var(--bg-inner);
+  border: 1px solid var(--border-inner);
   border-radius: 10px;
   padding: 10px 14px;
+  transition:
+    background-color 0.3s,
+    border-color 0.3s;
 }
 
 .id-row__avatar {
@@ -368,27 +426,27 @@ body {
 .id-row__uuid {
   font-family: monospace;
   font-size: 12px;
-  color: #aaa;
+  color: var(--text-secondary);
   flex: 1;
   word-break: break-all;
 }
 
 .id-row__copy {
-  background: #ffffff08;
-  border: 1px solid #2a2a2a;
+  background: var(--bg-hover);
+  border: 1px solid var(--border-hover);
   border-radius: 7px;
   padding: 5px 12px;
   font-size: 11px;
   font-weight: 700;
-  color: #555;
+  color: var(--text-muted);
   cursor: pointer;
   flex-shrink: 0;
   letter-spacing: 0.03em;
   transition: all 0.2s;
 }
 .id-row__copy:hover {
-  border-color: #444;
-  color: #aaa;
+  border-color: var(--text-secondary);
+  color: var(--text-main);
 }
 .id-row__copy.copied {
   background: #22c55e18;
@@ -407,14 +465,16 @@ body {
 
 /* ── Card ─────────────────────────────────────── */
 .card {
-  background: #0d0d0d;
-  border: 1px solid #1e1e1e;
+  background: var(--bg-card);
+  border: 1px solid var(--border-card);
   border-radius: 14px;
   padding: 1.4rem;
-  transition: border-color 0.15s;
+  transition:
+    border-color 0.15s,
+    background-color 0.3s;
 }
 .card:hover {
-  border-color: #2a2a2a;
+  border-color: var(--border-hover);
 }
 
 .card-title {
@@ -423,7 +483,7 @@ body {
   gap: 10px;
   font-size: 14px;
   font-weight: 700;
-  color: #fff;
+  color: var(--text-main);
   margin-bottom: 1.2rem;
 }
 
@@ -447,7 +507,7 @@ body {
 .field__label {
   display: block;
   font-size: 11px;
-  color: #555;
+  color: var(--text-muted);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.07em;
@@ -457,19 +517,21 @@ body {
 input {
   width: 100%;
   padding: 10px 12px;
-  background: #080808;
-  border: 1px solid #222;
+  background: var(--bg-inner);
+  border: 1px solid var(--border-inner);
   border-radius: 9px;
-  color: #e8e8e8;
+  color: var(--text-main);
   font-size: 13px;
   font-family: inherit;
   outline: none;
   transition:
     border-color 0.15s,
-    box-shadow 0.15s;
+    box-shadow 0.15s,
+    background-color 0.3s,
+    color 0.3s;
 }
 input::placeholder {
-  color: #333;
+  color: var(--text-secondary);
 }
 input:focus {
   border-color: #6366f1;
@@ -480,11 +542,14 @@ input:focus {
 .toggle-bar {
   display: flex;
   gap: 4px;
-  background: #080808;
-  border: 1px solid #1a1a1a;
+  background: var(--bg-inner);
+  border: 1px solid var(--border-inner);
   border-radius: 10px;
   padding: 4px;
   margin-bottom: 14px;
+  transition:
+    background-color 0.3s,
+    border-color 0.3s;
 }
 
 .toggle-bar__btn {
@@ -492,7 +557,7 @@ input:focus {
   background: transparent;
   border: none;
   border-radius: 7px;
-  color: #444;
+  color: var(--text-secondary);
   font-size: 12px;
   font-weight: 700;
   padding: 8px;
@@ -623,11 +688,12 @@ input:focus {
 
 /* ── Saldo result ─────────────────────────────── */
 .saldo-result {
-  border-top: 1px solid #1a1a1a;
+  border-top: 1px solid var(--border-inner);
   padding-top: 16px;
   display: flex;
   flex-direction: column;
   gap: 10px;
+  transition: border-color 0.3s;
 }
 
 .saldo-result__row {
@@ -639,16 +705,17 @@ input:focus {
 .saldo-result__name {
   font-size: 16px;
   font-weight: 700;
-  color: #fff;
+  color: var(--text-main);
   margin-top: 2px;
 }
 
 .saldo-result__box {
-  background: #080808;
+  background: var(--bg-inner);
   border: 1px solid #22c55e20;
   border-radius: 10px;
   padding: 14px;
   text-align: center;
+  transition: background-color 0.3s;
 }
 
 .saldo-result__value {
@@ -661,14 +728,14 @@ input:focus {
 
 .saldo-result__meta {
   font-size: 10px;
-  color: #2a2a2a;
+  color: var(--border-hover);
   font-family: monospace;
   word-break: break-all;
 }
 
 /* ── Extrato ──────────────────────────────────── */
 .extrato-empty {
-  color: #333;
+  color: var(--text-secondary);
   font-size: 13px;
   text-align: center;
   padding: 2rem 0;
@@ -676,7 +743,7 @@ input:focus {
 
 .extrato-count {
   font-size: 11px;
-  color: #444;
+  color: var(--text-secondary);
   font-weight: 700;
   margin-bottom: 12px;
   letter-spacing: 0.05em;
@@ -695,7 +762,8 @@ input:focus {
   gap: 12px;
   align-items: flex-start;
   padding: 12px 0;
-  border-bottom: 1px solid #111;
+  border-bottom: 1px solid var(--border-nav);
+  transition: border-color 0.3s;
 }
 .extrato-item:last-child {
   border-bottom: none;
@@ -733,7 +801,7 @@ input:focus {
 
 .extrato-item__seq {
   font-size: 10px;
-  color: #333;
+  color: var(--text-secondary);
   font-weight: 700;
 }
 
@@ -747,18 +815,21 @@ input:focus {
   font-size: 11px;
 }
 .extrato-item__key {
-  color: #333;
+  color: var(--text-secondary);
 }
 .extrato-item__val {
-  color: #aaa;
+  color: var(--text-muted);
 }
 
 /* ── Footer ───────────────────────────────────── */
 .footer {
-  background: #0d0d0d;
-  border-top: 1px solid #1e1e1e;
+  background: var(--bg-card);
+  border-top: 1px solid var(--border-card);
   padding: 2.5rem clamp(1rem, 5vw, 2.5rem);
   margin-top: auto;
+  transition:
+    background-color 0.3s,
+    border-color 0.3s;
 }
 
 .footer__inner {
@@ -792,7 +863,7 @@ input:focus {
   font-size: 16px;
   font-weight: 900;
   letter-spacing: -0.02em;
-  background: linear-gradient(90deg, #fff, #818cf8);
+  background: linear-gradient(90deg, var(--text-main), #818cf8);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -801,7 +872,7 @@ input:focus {
 .footer__divider {
   width: 40px;
   height: 1px;
-  background: #1e1e1e;
+  background: var(--border-card);
 }
 
 .footer__author {
@@ -813,7 +884,7 @@ input:focus {
 
 .footer__by {
   font-size: 11px;
-  color: #333;
+  color: var(--text-muted);
   font-weight: 600;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -824,14 +895,14 @@ input:focus {
   align-items: center;
   gap: 10px;
   text-decoration: none;
-  background: #111;
-  border: 1px solid #222;
+  background: var(--bg-hover);
+  border: 1px solid var(--border-inner);
   border-radius: 12px;
   padding: 10px 20px;
   transition: border-color 0.15s;
 }
 .footer__link:hover {
-  border-color: #444;
+  border-color: var(--text-muted);
 }
 
 .footer__avatar {
@@ -851,12 +922,12 @@ input:focus {
 .footer__dev-name {
   font-size: 14px;
   font-weight: 800;
-  color: #fff;
+  color: var(--text-main);
   letter-spacing: -0.01em;
 }
 .footer__dev-github {
   font-size: 11px;
-  color: #555;
+  color: var(--text-muted);
   font-weight: 600;
   letter-spacing: 0.03em;
 }
